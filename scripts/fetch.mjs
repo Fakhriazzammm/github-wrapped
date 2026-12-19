@@ -6,7 +6,7 @@ if (!token) throw new Error("GH_TOKEN belum di-set");
 
 const query = `query($login:String!,$from:DateTime!,$to:DateTime!){
   user(login:$login){
-    name login avatarUrl followers{totalCount} following{totalCount}
+    name login bio avatarUrl followers{totalCount} following{totalCount}
     repositories(ownerAffiliations:OWNER,isFork:false,first:100,privacy:PUBLIC){
       totalCount
       nodes{ name stargazerCount languages(first:6,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}} }
@@ -89,7 +89,7 @@ const persona = (() => {
 
 const data = {
   year, generatedAt: new Date().toISOString(),
-  user: { login: u.login, name: u.name || u.login, avatar: u.avatarUrl, followers: u.followers.totalCount, following: u.following.totalCount },
+  user: { login: u.login, bio: u.bio || "", name: u.name || u.login, avatar: u.avatarUrl, followers: u.followers.totalCount, following: u.following.totalCount },
   total: cc.contributionCalendar.totalContributions,
   commits: cc.totalCommitContributions, prs: cc.totalPullRequestContributions,
   issues: cc.totalIssueContributions, reviews: cc.totalPullRequestReviewContributions,
