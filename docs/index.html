@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GitHub Wrapped</title>
+<style>
+:root{--lime:#d4ff3a;--pink:#ff6bb5;--blue:#2a22ff;--orange:#ff6a1f;--lilac:#c7b5ff;--ink:#0b0b0c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;color:#fff;font-family:"Inter",ui-sans-serif,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));overflow:hidden;background:var(--ink);border-radius:clamp(0px,2vw,24px)}
+#bars{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:5px;z-index:10}
+#bars i{flex:1;height:3.5px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+#bars i b{display:block;height:100%;width:0;background:#fff}
+.slide{position:absolute;inset:0;padding:12% 8% 10%;display:flex;flex-direction:column;justify-content:center;opacity:0;pointer-events:none;transition:opacity .35s}
+.slide.on{opacity:1}
+.k{font:600 .72rem/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:1.1rem}
+.big{font-weight:900;letter-spacing:-.04em;line-height:.92;font-size:clamp(3.4rem,17vw,7.5rem)}
+.mid{font-weight:800;letter-spacing:-.03em;line-height:1;font-size:clamp(1.8rem,8vw,3.4rem)}
+.sub{margin-top:1.2rem;font-size:clamp(.95rem,3.6vw,1.25rem);opacity:.85;line-height:1.35}
+.shape{position:absolute;z-index:0;will-change:transform}
+.slide>*:not(.shape){position:relative;z-index:1}
+.in>*{animation:up .6s both cubic-bezier(.2,.8,.2,1)}
+.in>*:nth-child(2){animation-delay:.08s}.in>*:nth-child(3){animation-delay:.16s}.in>*:nth-child(4){animation-delay:.24s}.in>*:nth-child(5){animation-delay:.32s}
+@keyframes up{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.s-hero{background:var(--ink)}
+.s-total{background:var(--lime);color:var(--ink)}
+.s-streak{background:var(--pink);color:var(--ink)}
+.s-month{background:var(--lilac);color:var(--ink)}
+.s-day{background:var(--orange);color:var(--ink)}
+.s-lang{background:var(--blue)}
+.s-repo{background:var(--ink)}
+.s-persona{background:var(--lime);color:var(--ink)}
+.s-end{background:var(--ink)}
+.chart{display:flex;align-items:flex-end;gap:2.2%;height:34%;margin-top:1.6rem}
+.chart div{flex:1;background:var(--ink);border-radius:4px 4px 0 0;height:0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.chart div.top{background:#fff;outline:3px solid var(--ink)}
+.cl{display:flex;gap:2.2%;margin-top:.4rem;font:600 .6rem ui-monospace,monospace;opacity:.7}.cl span{flex:1;text-align:center}
+.lang{margin-top:.9rem}
+.lang .row{display:flex;justify-content:space-between;font-weight:800;font-size:1.15rem}
+.lang .track{height:12px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:.35rem;overflow:hidden}
+.lang .fill{height:100%;width:0;border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.repo{display:flex;align-items:baseline;gap:.9rem;padding:.85rem 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.repo .n{font:900 2rem/1 ui-sans-serif;color:var(--lime);width:2rem}
+.repo .t{flex:1;font-weight:700;font-size:1.05rem;word-break:break-all}
+.repo .c{font:600 .8rem ui-monospace,monospace;opacity:.7;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9px,1fr));gap:3px;margin-top:1.4rem}
+.grid i{aspect-ratio:1;border-radius:2px;background:#222}
+.btn{position:relative;z-index:20;display:inline-block;margin-top:1.4rem;background:var(--lime);color:var(--ink);font-weight:800;padding:.9rem 1.4rem;border-radius:999px;text-decoration:none;border:0;font-size:1rem;cursor:pointer;pointer-events:auto}
+.btn.alt{background:#222;color:#fff;margin-left:.5rem}
+.ava{width:84px;height:84px;border-radius:50%;border:3px solid var(--lime);margin-bottom:1.2rem}
+#zl,#zr{position:absolute;top:0;bottom:0;z-index:5;width:35%}#zl{left:0}#zr{right:0;width:65%}
+#hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:600 .65rem ui-monospace,monospace;letter-spacing:.15em;opacity:.45;z-index:6;pointer-events:none}
+#err{padding:2rem;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"><div id="stage"><div id="bars"></div><div id="slides"></div><div id="zl"></div><div id="zr"></div><div id="hint">TAP · ← → · TAHAN UNTUK JEDA</div></div></div>
+<script>
+const DUR=6500;
+const $=s=>document.querySelector(s);
+const fmt=n=>n.toLocaleString("id-ID");
+const shape=(css)=>`<div class="shape" style="${css}"></div>`;
+
+fetch("data.json?"+Date.now()).then(r=>r.json()).then(init).catch(e=>{$("#stage").innerHTML='<div id="err">Gagal memuat data.json<br><small>'+e+'</small></div>'});
+
+function init(d){
+ const maxM=Math.max(...d.months);
+ const slides=[
+ {c:"s-hero",html:`${shape("width:62%;aspect-ratio:1;border-radius:50%;background:var(--lime);right:-14%;top:6%;animation:fl 9s ease-in-out infinite alternate")}${shape("width:26%;aspect-ratio:1;border-radius:22%;background:var(--blue);right:30%;top:34%;transform:rotate(14deg);animation:fl 7s ease-in-out infinite alternate-reverse")}
+  <img class="ava" src="${d.user.avatar}" alt=""><div class="k">GitHub Wrapped · @${d.user.login}</div><div class="big">${d.user.name.split(" ")[0]}'s<br><span style="color:var(--lime)">${d.year}</span><br>Wrapped</div><p class="sub">Tahun yang kamu habiskan membangun sesuatu. Tap untuk lanjut.</p>`},
+ {c:"s-total",html:`<div class="k">Kontribusi</div><div class="big" data-count="${d.total}">0</div><p class="sub" style="font-weight:600">${fmt(d.commits)} commit · ${fmt(d.prs)} pull request · ${fmt(d.reviews)} review.<br>Aktif di <b>${d.activeDays}</b> hari berbeda.</p>
+  <div class="grid">${d.calendar.slice(-168).map(([,n])=>`<i style="background:${n==0?'rgba(0,0,0,.12)':`rgba(11,11,12,${Math.min(1,.25+n/40)})`}"></i>`).join("")}</div>`},
+ {c:"s-streak",html:`<div class="k">Streak terpanjang</div><div class="big" data-count="${d.longestStreak}">0</div><div class="mid">hari berturut-turut</div><p class="sub" style="font-weight:600">Streak saat ini: ${d.currentStreak} hari.<br>Hari tersibuk: <b>${new Date(d.busiest.date).toLocaleDateString("id-ID",{day:"numeric",month:"long"})}</b> dengan ${d.busiest.count} kontribusi.</p>`},
+ {c:"s-month",html:`<div class="k">Bulan terbaik</div><div class="big">${d.bestMonth.name}</div><p class="sub" style="font-weight:600">${fmt(d.bestMonth.count)} kontribusi di bulan ini.</p>
+  <div class="chart">${d.months.map((m,i)=>`<div class="${m==maxM?'top':''}" data-h="${Math.max(2,m/maxM*100)}"></div>`).join("")}</div><div class="cl">${d.monthNames.map(m=>`<span>${m[0]}</span>`).join("")}</div>`},
+ {c:"s-day",html:`<div class="k">Hari terbaik</div><div class="big">${d.bestDay.name}</div><p class="sub" style="font-weight:600">${fmt(d.bestDay.count)} kontribusi terjadi di hari ${d.bestDay.name}.</p>`},
+ {c:"s-lang",html:`<div class="k">Bahasa teratas</div><div class="big" style="font-size:clamp(2.6rem,13vw,5.5rem)">${d.languages[0].name}</div>${d.languages.map(l=>`<div class="lang"><div class="row"><span>${l.name}</span><span>${l.pct}%</span></div><div class="track"><div class="fill" data-w="${l.pct}" style="background:${l.color=="#3178c6"?"#fff":l.color}"></div></div></div>`).join("")}`},
+ {c:"s-repo",html:`<div class="k">Proyek terbanyak commit</div><div class="mid" style="margin-bottom:1rem">Tempatmu menghabiskan waktu</div>${d.topRepos.map((r,i)=>`<div class="repo"><span class="n">${i+1}</span><span class="t">${r.name.replace(d.user.login+"/","")}${r.private?" 🔒":""}</span><span class="c">${fmt(r.commits)} commit</span></div>`).join("")}`},
+ {c:"s-persona",html:`${shape("width:70%;aspect-ratio:1;background:var(--pink);border-radius:30% 70% 70% 30%/30% 30% 70% 70%;right:-20%;bottom:-8%;animation:fl 8s ease-in-out infinite alternate")}<div class="k">Persona kodingmu</div><div class="big" style="font-size:clamp(2.8rem,14vw,6rem)">${d.persona.title}</div><p class="sub" style="font-weight:700;font-size:1.3rem">${d.persona.desc}</p>`},
+ {c:"s-end",html:`<div class="k">Rekap</div><div class="mid">${fmt(d.total)} kontribusi<br>${d.longestStreak} hari streak<br>${d.languages[0].name} · ${d.bestMonth.name} · ${d.bestDay.name}</div><p class="sub">Sampai jumpa di commit berikutnya.</p><div><button class="btn" id="again">Ulangi</button><a class="btn alt" href="https://github.com/${d.user.login}" target="_blank" rel="noopener">Profil GitHub</a></div>`}
+ ];
+ const st=document.createElement("style");st.textContent="@keyframes fl{to{transform:translate(-6%,5%) rotate(10deg) scale(1.06)}}";document.head.append(st);
+
+ $("#bars").innerHTML=slides.map(()=>"<i><b></b></i>").join("");
+ $("#slides").innerHTML=slides.map(s=>`<section class="slide ${s.c}">${s.html}</section>`).join("");
+ const els=[...document.querySelectorAll(".slide")],fills=[...document.querySelectorAll("#bars b")];
+ let i=-1,t0=0,paused=false,elapsed=0,raf;
+
+ function enter(n){
+  if(n<0)n=0; if(n>=slides.length){n=slides.length-1;}
+  i=n;elapsed=0;t0=performance.now();
+  els.forEach((e,k)=>{e.classList.toggle("on",k==i);e.classList.remove("in");});
+  fills.forEach((f,k)=>f.style.width=k<i?"100%":"0");
+  const e=els[i];void e.offsetWidth;e.classList.add("in");
+  e.querySelectorAll("[data-count]").forEach(c=>countUp(c,+c.dataset.count));
+  e.querySelectorAll(".chart div").forEach((b,k)=>{b.style.height="0";setTimeout(()=>b.style.height=b.dataset.h+"%",120+k*40)});
+  e.querySelectorAll(".fill").forEach((b,k)=>{b.style.width="0";setTimeout(()=>b.style.width=b.dataset.w+"%",200+k*90)});
+ }
+ function countUp(el,to){const s=performance.now();(function f(n){const p=Math.min(1,(n-s)/1100);el.textContent=fmt(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(f)})(s)}
+ function tick(n){
+  if(!paused){elapsed+=n-t0;}t0=n;
+  const p=Math.min(1,elapsed/DUR);fills[i].style.width=p*100+"%";
+  if(p>=1&&i<slides.length-1)enter(i+1);
+  raf=requestAnimationFrame(tick);
+ }
+ $("#zl").onclick=()=>enter(i-1);$("#zr").onclick=()=>enter(i+1);
+ let hold;
+ for(const z of ["#zl","#zr"]){const el=$(z);
+  el.addEventListener("pointerdown",()=>{hold=setTimeout(()=>paused=true,180)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,()=>{clearTimeout(hold);paused=false}));}
+ addEventListener("keydown",e=>{if(e.key=="ArrowRight"||e.key==" ")enter(i+1);if(e.key=="ArrowLeft")enter(i-1);if(e.key=="p")paused=!paused});
+ document.addEventListener("click",e=>{if(e.target.id=="again")enter(0)});
+ enter(0);raf=requestAnimationFrame(n=>{t0=n;tick(n)});
+}
+</script>
+</body>
+</html>
